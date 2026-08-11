@@ -3,128 +3,237 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GISTDA วิศวกรน้อยพิทักษ์ดาวเทียม</title>
+    <title>GISTDA Satellite Signal Simulator</title>
     <style>
         :root {
-            --cyan: #2bd9ff;
-            --red: #ff2e43;
-            --green: #26f59a;
-            --bg: #02070d;
-            --panel: #112233;
-        }
-        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; }
-        body { margin: 0; padding: 20px; background-color: var(--bg); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
-        
-        .game-container {
-            background: var(--panel); border: 2px solid var(--cyan); border-radius: 15px;
-            padding: 20px; width: 100%; max-width: 600px; box-shadow: 0 0 20px rgba(43, 217, 255, 0.3);
+            --cyan: #00d2ff;
+            --red: #ff2a2a;
+            --green: #00ff88;
+            --yellow: #ffcc00;
+            --bg-dark: #0a0a0a;
+            --panel-bg: #111;
+            --text-main: #e0e0e0;
         }
         
-        h1 { text-align: center; color: var(--cyan); margin-top: 0; }
+        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         
-        .screen {
-            background: #000; border: 2px solid #445566; border-radius: 10px;
-            height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            margin-bottom: 20px; padding: 20px; text-align: center;
+        body {
+            margin: 0; padding: 0; height: 100vh; background-color: var(--bg-dark); color: var(--text-main);
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
         }
-        
-        #status-icon { font-size: 50px; margin-bottom: 10px; }
-        #message { font-size: 20px; font-weight: bold; }
-        
-        .signal-bar { width: 100%; height: 20px; background: #333; border-radius: 10px; margin-top: 15px; overflow: hidden; }
-        #signal-fill { height: 100%; width: 100%; background: var(--green); transition: width 0.5s, background 0.5s; }
-        
-        .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        
-        button {
-            padding: 15px 10px; font-size: 16px; font-weight: bold; border-radius: 8px;
-            border: none; cursor: pointer; transition: transform 0.1s, filter 0.2s;
+
+        /* เลย์เอาต์แนวนอนแบบมินิมอล */
+        .dashboard {
+            display: flex; flex-direction: row; width: 90vw; max-width: 1000px; height: 70vh;
+            background: var(--panel-bg); border: 1px solid #333; border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8); overflow: hidden;
         }
-        button:active { transform: scale(0.95); }
-        button:hover { filter: brightness(1.2); }
-        
-        #btn-power { background-color: var(--red); color: white; }
-        #btn-align { background-color: var(--cyan); color: #000; }
-        #btn-freq { background-color: #f5a623; color: #000; }
-        
-        #next-level { margin-top: 20px; width: 100%; background-color: var(--green); color: #000; display: none; }
+
+        /* โซนแสดงผลกราฟิก (ซ้าย) */
+        .visual-zone {
+            flex: 1; border-right: 1px solid #333; position: relative;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle at center, #1a1a1a 0%, #050505 100%);
+        }
+
+        /* โซนแผงควบคุม (ขวา) */
+        .control-zone {
+            width: 350px; padding: 30px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+
+        h2 { margin: 0 0 20px 0; color: var(--cyan); font-size: 22px; font-weight: 400; letter-spacing: 1px; text-transform: uppercase; }
+
+        /* แอนิเมชันจานดาวเทียม */
+        .dish-container { position: relative; font-size: 80px; margin-bottom: 20px; transition: transform 0.5s ease; }
+        .signal-wave {
+            position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+            width: 10px; height: 10px; background: var(--cyan); border-radius: 50%;
+            opacity: 0; animation: none;
+        }
+
+        @keyframes pulseSignal {
+            0% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+            100% { transform: translateX(-50%) scale(10); opacity: 0; }
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px) rotate(-5deg); }
+            75% { transform: translateX(10px) rotate(5deg); }
+        }
+
+        /* ส่วนแสดงข้อความสถานะ */
+        .status-box {
+            background: rgba(0, 0, 0, 0.5); border-left: 4px solid var(--cyan);
+            padding: 15px; margin-bottom: 20px; border-radius: 4px; font-size: 15px; line-height: 1.5;
+        }
+
+        /* แถบสัญญาณ */
+        .signal-meter {
+            display: flex; gap: 4px; height: 30px; margin-bottom: 30px; width: 100%;
+        }
+        .signal-bar {
+            flex: 1; background: #333; border-radius: 2px; transition: all 0.3s ease;
+        }
+
+        /* ปุ่มควบคุม */
+        .action-btns { display: flex; flex-direction: column; gap: 12px; }
+        .action-btns button {
+            background: transparent; border: 1px solid #444; color: var(--text-main);
+            padding: 12px; font-size: 14px; border-radius: 6px; cursor: pointer;
+            transition: all 0.2s ease; text-align: left; position: relative; overflow: hidden;
+        }
+        .action-btns button:hover { border-color: var(--cyan); background: rgba(0, 210, 255, 0.1); }
+        .action-btns button:active { transform: scale(0.98); }
+        .action-btns button::before { content: '>'; color: var(--cyan); margin-right: 10px; font-weight: bold; }
+
+        #btn-next { background: var(--green); color: #000; text-align: center; border: none; display: none; margin-top: 15px; font-weight: bold;}
+        #btn-next::before { content: ''; }
+
+        .alert-text { color: var(--red); font-weight: bold; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
     </style>
 </head>
 <body>
 
-<div class="game-container">
-    <h1>📡 ศูนย์ควบคุมดาวเทียมจิ๋ว</h1>
-    
-    <div class="screen">
-        <div id="status-icon">🛰️</div>
-        <div id="message">ระบบพร้อมทำงาน! รับสัญญาณได้ 100%</div>
-        <div class="signal-bar"><div id="signal-fill"></div></div>
+<div class="dashboard">
+    <div class="visual-zone">
+        <div class="dish-container" id="dish">
+            📡
+            <div class="signal-wave" id="wave"></div>
+        </div>
+        <div style="font-size: 60px; margin-top: 20px;" id="weather-icon">🌌</div>
     </div>
 
-    <div class="controls" id="control-panel">
-        <button id="btn-power" onclick="checkAction('power')">⚡ เพิ่มกำลังส่ง</button>
-        <button id="btn-align" onclick="checkAction('align')">🧭 ปรับองศาจาน</button>
-        <button id="btn-freq" onclick="checkAction('freq')">📻 สลับความถี่</button>
+    <div class="control-zone">
+        <div>
+            <h2>Terminal Control</h2>
+            <div class="status-box" id="status-display">
+                ระบบสแตนด์บาย รอรับภารกิจ...
+            </div>
+            
+            <div style="font-size: 12px; margin-bottom: 5px; color: #888;">SIGNAL STRENGTH</div>
+            <div class="signal-meter" id="meter">
+                <div class="signal-bar"></div><div class="signal-bar"></div>
+                <div class="signal-bar"></div><div class="signal-bar"></div>
+                <div class="signal-bar"></div><div class="signal-bar"></div>
+            </div>
+        </div>
+
+        <div class="action-btns" id="controls">
+            <button onclick="checkAction('power')">Tx Power Boost (เพิ่มกำลังส่ง)</button>
+            <button onclick="checkAction('align')">Antenna Alignment (ปรับองศาจาน)</button>
+            <button onclick="checkAction('freq')">Frequency Hopping (สลับช่องความถี่)</button>
+            <button onclick="checkAction('cool')">Cooling System (เปิดระบบระบายความร้อน)</button>
+        </div>
+        <button id="btn-next" onclick="loadNext()">ยืนยัน ดำเนินการต่อ</button>
     </div>
-    
-    <button id="next-level" onclick="loadNextProblem()">▶️ ไปยังภารกิจต่อไป</button>
 </div>
 
 <script>
-    const problems = [
-        { id: 1, icon: "🌧️", text: "พายุเข้า! ฝนตกหนัก สัญญาณดาวเทียมอ่อนลงมาก", signal: "30%", color: "var(--red)", correctAction: "power", successText: "เยี่ยมมาก! การเพิ่มกำลังส่งทำให้สัญญาณทะลุเมฆฝนได้" },
-        { id: 2, icon: "🌪️", text: "ลมแรง! จานดาวเทียมที่พื้นดินหันเบี้ยวไปจากทิศเดิม", signal: "10%", color: "var(--red)", correctAction: "align", successText: "ถูกต้อง! การปรับองศาจานทำให้เราชี้เป้าดาวเทียมได้แม่นยำ" },
-        { id: 3, icon: "👽", text: "สัญญาณรบกวน! มีคลื่นวิทยุอื่นแทรกเข้ามาในระบบ", signal: "40%", color: "#f5a623", correctAction: "freq", successText: "สุดยอด! เราย้ายไปใช้ความถี่สำรอง สัญญาณชัดเจนแล้ว" }
+    // ระบบสังเคราะห์เสียง (Web Audio API)
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function playSound(type) {
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'success') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        } else if (type === 'error') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+    }
+
+    const levels = [
+        { id: 1, icon: "🌧️", alert: "WARNING: Rain Fade Detected", desc: "เมฆฝนก่อตัวหนาแน่น คลื่นความถี่ Ku-band ถูกดูดกลืน สัญญาณตกดรอป", bars: 2, action: "power", resolveIcon: "🌤️" },
+        { id: 2, icon: "🌪️", alert: "WARNING: Pointing Error", desc: "กระแสลมกระโชกแรง จานสายอากาศเคลื่อนออกจาก Boresight 2.5 องศา", bars: 1, action: "align", resolveIcon: "🌌" },
+        { id: 3, icon: "📡〰️", alert: "WARNING: RF Interference", desc: "ตรวจพบคลื่นแปลกปลอมแทรกสอดในย่านความถี่หลัก (Jamming)", bars: 3, action: "freq", resolveIcon: "🌌" },
+        { id: 4, icon: "🔥", alert: "CRITICAL: LNB Overheating", desc: "อุณหภูมิที่หัวรับสัญญาณพุ่งสูงเกินขีดจำกัด สัญญาณเกิด Noise กระเพื่อม", bars: 1, action: "cool", resolveIcon: "❄️" }
     ];
 
-    let currentLevel = 0;
-    let isSolved = true;
+    let current = -1;
+    let locked = false;
 
-    function loadNextProblem() {
-        if (currentLevel >= problems.length) {
-            document.getElementById('status-icon').innerText = "🏆";
-            document.getElementById('message').innerText = "ยินดีด้วย! คุณคือยอดวิศวกรดาวเทียม";
-            document.getElementById('signal-fill').style.width = "100%";
-            document.getElementById('signal-fill').style.background = "var(--green)";
-            document.getElementById('next-level').style.display = "none";
-            document.getElementById('control-panel').style.display = "none";
+    function updateMeter(activeBars, color) {
+        const bars = document.querySelectorAll('.signal-bar');
+        bars.forEach((bar, index) => {
+            bar.style.background = index < activeBars ? color : '#333';
+            bar.style.boxShadow = index < activeBars ? `0 0 10px ${color}` : 'none';
+        });
+        
+        const wave = document.getElementById('wave');
+        if(activeBars >= 5) {
+            wave.style.animation = "pulseSignal 1s infinite";
+        } else {
+            wave.style.animation = "none";
+        }
+    }
+
+    function loadNext() {
+        current++;
+        locked = false;
+        document.getElementById('btn-next').style.display = 'none';
+        document.getElementById('controls').style.display = 'flex';
+        document.getElementById('dish').style.transform = "rotate(0deg)";
+
+        if (current >= levels.length) {
+            document.getElementById('status-display').innerHTML = `<span style="color:var(--green)">MISSION COMPLETE</span><br><br>ระบบทั้งหมดทำงานปกติ สัญญาณเสถียร 100%`;
+            updateMeter(6, 'var(--cyan)');
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('weather-icon').innerText = "🌍";
+            playSound('success');
             return;
         }
 
-        const prob = problems[currentLevel];
-        document.getElementById('status-icon').innerText = prob.icon;
-        document.getElementById('message').innerText = `ภารกิจที่ ${currentLevel + 1}: ` + prob.text;
-        document.getElementById('signal-fill').style.width = prob.signal;
-        document.getElementById('signal-fill').style.background = prob.color;
+        const lv = levels[current];
+        document.getElementById('weather-icon').innerText = lv.icon;
+        document.getElementById('status-display').innerHTML = `<span class="alert-text">${lv.alert}</span><br><br>${lv.desc}`;
+        updateMeter(lv.bars, 'var(--red)');
         
-        document.getElementById('next-level').style.display = "none";
-        isSolved = false;
-    }
-
-    function checkAction(action) {
-        if (isSolved) return; // ถ้าแก้ปัญหาแล้ว กดปุ่มซ้ำไม่ได้
-        
-        const prob = problems[currentLevel];
-        if (action === prob.correctAction) {
-            document.getElementById('status-icon').innerText = "✅";
-            document.getElementById('message').innerText = prob.successText;
-            document.getElementById('signal-fill').style.width = "100%";
-            document.getElementById('signal-fill').style.background = "var(--green)";
-            document.getElementById('next-level').style.display = "block";
-            isSolved = true;
-            currentLevel++;
-        } else {
-            document.getElementById('message').innerText = "ยังไม่ถูกนะ ลองเลือกเครื่องมือใหม่ดูสิ!";
-            // แอนิเมชันสั่นเตือนเบาๆ
-            const screen = document.querySelector('.screen');
-            screen.style.transform = "translate(5px, 0)";
-            setTimeout(() => screen.style.transform = "translate(-5px, 0)", 100);
-            setTimeout(() => screen.style.transform = "translate(0, 0)", 200);
+        if(lv.action === 'align') {
+            document.getElementById('dish').style.transform = "rotate(15deg)";
         }
     }
 
-    // เริ่มเกมโดยจำลองการโหลดภารกิจแรกหลังจากผ่านไป 2 วินาที
-    setTimeout(loadNextProblem, 2000);
+    function checkAction(action) {
+        if (locked) return;
+        const lv = levels[current];
+        
+        if (action === lv.action) {
+            playSound('success');
+            locked = true;
+            document.getElementById('weather-icon').innerText = lv.resolveIcon;
+            document.getElementById('status-display').innerHTML = `<span style="color:var(--green)">SYSTEM RESTORED</span><br><br>แก้ไขปัญหาสำเร็จ! สัญญาณกลับมาเต็มประสิทธิภาพ`;
+            updateMeter(6, 'var(--green)');
+            document.getElementById('btn-next').style.display = 'block';
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('dish').style.transform = "rotate(0deg)";
+        } else {
+            playSound('error');
+            const dish = document.getElementById('dish');
+            dish.style.animation = "shakeError 0.3s";
+            setTimeout(() => dish.style.animation = "none", 300);
+        }
+    }
+
+    setTimeout(loadNext, 1500);
 </script>
 
 </body>
