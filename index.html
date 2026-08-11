@@ -1,240 +1,343 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GISTDA Satellite Signal Simulator</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GISTDA Space Command Dashboard</title>
     <style>
         :root {
-            --cyan: #00d2ff;
-            --red: #ff2a2a;
-            --green: #00ff88;
-            --yellow: #ffcc00;
-            --bg-dark: #0a0a0a;
-            --panel-bg: #111;
-            --text-main: #e0e0e0;
-        }
-        
-        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        
-        body {
-            margin: 0; padding: 0; height: 100vh; background-color: var(--bg-dark); color: var(--text-main);
-            display: flex; align-items: center; justify-content: center; overflow: hidden;
+            --cyan: #2bd9ff;
+            --red: #ff2e43;
+            --green: #26f59a;
+            --panel-bg: rgba(10, 15, 22, 0.85);
+            --glass-border: rgba(43, 217, 255, 0.3);
         }
 
-        /* เลย์เอาต์แนวนอนแบบมินิมอล */
-        .dashboard {
-            display: flex; flex-direction: row; width: 90vw; max-width: 1000px; height: 70vh;
-            background: var(--panel-bg); border: 1px solid #333; border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8); overflow: hidden;
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: url('Screenshot 2026-08-11 232636.jpg') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
         }
 
-        /* โซนแสดงผลกราฟิก (ซ้าย) */
-        .visual-zone {
-            flex: 1; border-right: 1px solid #333; position: relative;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            background: radial-gradient(circle at center, #1a1a1a 0%, #050505 100%);
+        /* Cockpit Window Frame Overlay */
+        .cockpit-frame {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            box-shadow: inset 0 0 100px 20px rgba(0,0,0,0.9);
+            pointer-events: none;
+            z-index: 1;
         }
 
-        /* โซนแผงควบคุม (ขวา) */
-        .control-zone {
-            width: 350px; padding: 30px; display: flex; flex-direction: column; justify-content: space-between;
+        /* SVG Overlay for RF Signal Beams */
+        .rf-beams {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 2;
+            pointer-events: none;
         }
 
-        h2 { margin: 0 0 20px 0; color: var(--cyan); font-size: 22px; font-weight: 400; letter-spacing: 1px; text-transform: uppercase; }
+        /* Side Indicators */
+        .side-panel {
+            position: absolute;
+            top: 15%;
+            width: 50px;
+            height: 300px;
+            background: var(--panel-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 10px;
+            box-sizing: border-box;
+            z-index: 5;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+        .side-panel.left { left: 20px; }
+        .side-panel.right { right: 20px; align-items: flex-end;}
 
-        /* แอนิเมชันจานดาวเทียม */
-        .dish-container { position: relative; font-size: 80px; margin-bottom: 20px; transition: transform 0.5s ease; }
-        .signal-wave {
-            position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
-            width: 10px; height: 10px; background: var(--cyan); border-radius: 50%;
-            opacity: 0; animation: none;
+        .meter-segment {
+            width: 100%;
+            height: 15px;
+            background: rgba(255,255,255,0.1);
+            margin-bottom: 5px;
+            border-radius: 3px;
+        }
+        .meter-segment.active-red { background: var(--red); box-shadow: 0 0 10px var(--red); }
+        .meter-segment.active-blue { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+        /* Top Navigation Dots */
+        .top-dots {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 5;
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+        }
+        .dot.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+
+        /* Bottom Dashboard Console */
+        .bottom-console {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 22vh;
+            background: linear-gradient(to top, #05080c 0%, rgba(5,8,12,0.9) 60%, transparent 100%);
+            border-top: 2px solid var(--glass-border);
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 15px;
+            gap: 20px;
+            z-index: 10;
         }
 
-        @keyframes pulseSignal {
-            0% { transform: translateX(-50%) scale(1); opacity: 0.8; }
-            100% { transform: translateX(-50%) scale(10); opacity: 0; }
+        .screen-module {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            height: 85%;
+            flex: 1;
+            max-width: 300px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 0 10px rgba(43, 217, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        @keyframes shakeError {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-10px) rotate(-5deg); }
-            75% { transform: translateX(10px) rotate(5deg); }
+        /* Spectrum Analyzer (Red & Green) */
+        .spectrum {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            width: 90%;
+            height: 60%;
+            gap: 2px;
+        }
+        .spectrum-bar {
+            flex: 1;
+            background: var(--red);
+            animation: equalize 1s infinite ease-in-out;
+            border-radius: 2px 2px 0 0;
+            opacity: 0.8;
+        }
+        .green-wave .spectrum-bar { background: var(--green); animation-duration: 0.8s; }
+
+        @keyframes equalize {
+            0% { height: 10%; }
+            50% { height: 100%; }
+            100% { height: 20%; }
         }
 
-        /* ส่วนแสดงข้อความสถานะ */
-        .status-box {
-            background: rgba(0, 0, 0, 0.5); border-left: 4px solid var(--cyan);
-            padding: 15px; margin-bottom: 20px; border-radius: 4px; font-size: 15px; line-height: 1.5;
+        /* Central Control Panel */
+        .main-controls {
+            display: flex;
+            gap: 15px;
+            background: var(--panel-bg);
+            padding: 15px 25px;
+            border-radius: 30px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 0 20px rgba(0,0,0,0.6);
+        }
+        .ctrl-btn {
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #444;
+            color: white;
+            width: 50px; height: 50px;
+            border-radius: 12px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .ctrl-btn:hover { background: rgba(43, 217, 255, 0.1); border-color: var(--cyan); }
+        .ctrl-btn.active {
+            background: rgba(43, 217, 255, 0.2);
+            border-color: var(--cyan);
+            box-shadow: 0 0 15px var(--cyan);
+            color: var(--cyan);
         }
 
-        /* แถบสัญญาณ */
-        .signal-meter {
-            display: flex; gap: 4px; height: 30px; margin-bottom: 30px; width: 100%;
+        /* Radar Scanner */
+        .radar-container {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            border: 2px solid rgba(43, 217, 255, 0.4);
+            background: repeating-radial-gradient(rgba(0,0,0,0) 0%, rgba(0,0,0,0) 15%, rgba(43, 217, 255, 0.1) 16%);
+            position: relative;
         }
-        .signal-bar {
-            flex: 1; background: #333; border-radius: 2px; transition: all 0.3s ease;
+        .radar-sweep {
+            position: absolute;
+            top: 0; left: 50%;
+            width: 50%; height: 50%;
+            background: conic-gradient(from 0deg, transparent 60%, rgba(43,217,255,0.7) 100%);
+            transform-origin: bottom left;
+            animation: scan 4s linear infinite;
+        }
+        .radar-target {
+            position: absolute;
+            top: 30%; left: 60%;
+            width: 6px; height: 6px;
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--red);
+            animation: flash 4s infinite;
         }
 
-        /* ปุ่มควบคุม */
-        .action-btns { display: flex; flex-direction: column; gap: 12px; }
-        .action-btns button {
-            background: transparent; border: 1px solid #444; color: var(--text-main);
-            padding: 12px; font-size: 14px; border-radius: 6px; cursor: pointer;
-            transition: all 0.2s ease; text-align: left; position: relative; overflow: hidden;
-        }
-        .action-btns button:hover { border-color: var(--cyan); background: rgba(0, 210, 255, 0.1); }
-        .action-btns button:active { transform: scale(0.98); }
-        .action-btns button::before { content: '>'; color: var(--cyan); margin-right: 10px; font-weight: bold; }
+        @keyframes scan { to { transform: rotate(360deg); } }
+        @keyframes flash { 0%, 50%, 100% { opacity: 0; } 80% { opacity: 1; } }
 
-        #btn-next { background: var(--green); color: #000; text-align: center; border: none; display: none; margin-top: 15px; font-weight: bold;}
-        #btn-next::before { content: ''; }
+        /* Floating Widgets */
+        .widget-top-left { position: absolute; top: 20px; left: 20px; z-index: 5; }
+        .widget-top-right { position: absolute; top: 20px; right: 20px; z-index: 5; display:flex; gap:15px;}
+        .icon-btn { width: 45px; height: 45px; background: var(--panel-bg); border: 1px solid #444; border-radius: 50%; color: white; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.3s;}
+        .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
 
-        .alert-text { color: var(--red); font-weight: bold; animation: blink 1s infinite; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
     </style>
 </head>
 <body>
 
-<div class="dashboard">
-    <div class="visual-zone">
-        <div class="dish-container" id="dish">
-            📡
-            <div class="signal-wave" id="wave"></div>
-        </div>
-        <div style="font-size: 60px; margin-top: 20px;" id="weather-icon">🌌</div>
+    <!-- Frame Shadow -->
+    <div class="cockpit-frame"></div>
+
+    <!-- RF Target Beams Overlay -->
+    <svg class="rf-beams">
+        <defs>
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+            </filter>
+        </defs>
+        <!-- Beam Lines representing RF Transmission -->
+        <line x1="38%" y1="31%" x2="72%" y2="12%" stroke="var(--red)" stroke-width="3" stroke-dasharray="12,12" filter="url(#glow)" />
+        <line x1="39%" y1="34%" x2="75%" y2="15%" stroke="var(--red)" stroke-width="3" stroke-dasharray="12,12" filter="url(#glow)" />
+        <!-- Interference / Target Markers -->
+        <text x="73%" y="13%" fill="var(--red)" font-size="28" font-weight="bold" filter="url(#glow)">✕</text>
+        <text x="71%" y="22%" fill="var(--red)" font-size="28" font-weight="bold" filter="url(#glow)">✕</text>
+    </svg>
+
+    <!-- Top Dots -->
+    <div class="top-dots">
+        <div class="dot active"></div>
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
     </div>
 
-    <div class="control-zone">
-        <div>
-            <h2>Terminal Control</h2>
-            <div class="status-box" id="status-display">
-                ระบบสแตนด์บาย รอรับภารกิจ...
-            </div>
-            
-            <div style="font-size: 12px; margin-bottom: 5px; color: #888;">SIGNAL STRENGTH</div>
-            <div class="signal-meter" id="meter">
-                <div class="signal-bar"></div><div class="signal-bar"></div>
-                <div class="signal-bar"></div><div class="signal-bar"></div>
-                <div class="signal-bar"></div><div class="signal-bar"></div>
-            </div>
-        </div>
-
-        <div class="action-btns" id="controls">
-            <button onclick="checkAction('power')">Tx Power Boost (เพิ่มกำลังส่ง)</button>
-            <button onclick="checkAction('align')">Antenna Alignment (ปรับองศาจาน)</button>
-            <button onclick="checkAction('freq')">Frequency Hopping (สลับช่องความถี่)</button>
-            <button onclick="checkAction('cool')">Cooling System (เปิดระบบระบายความร้อน)</button>
-        </div>
-        <button id="btn-next" onclick="loadNext()">ยืนยัน ดำเนินการต่อ</button>
+    <!-- Top Left Widgets -->
+    <div class="widget-top-left">
+        <div class="icon-btn" style="margin-bottom: 10px;">📡</div>
+        <div class="icon-btn" style="border-color: #f5a623; color: #f5a623; border-radius: 12px; width: 50px; height: 50px;">〽️</div>
     </div>
-</div>
 
-<script>
-    // ระบบสังเคราะห์เสียง (Web Audio API)
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    let audioCtx;
+    <!-- Top Right Widgets -->
+    <div class="widget-top-right">
+        <div class="icon-btn">🔊</div>
+        <div class="icon-btn">⛶</div>
+        <div class="icon-btn">↻</div>
+    </div>
 
-    function playSound(type) {
-        if (!audioCtx) audioCtx = new AudioContext();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
+    <!-- Left Meter -->
+    <div class="side-panel left">
+        <div class="meter-segment"></div><div class="meter-segment"></div>
+        <div class="meter-segment"></div><div class="meter-segment"></div>
+        <div class="meter-segment"></div><div class="meter-segment"></div>
+        <div class="meter-segment"></div><div class="meter-segment"></div>
+        <div class="meter-segment active-red"></div>
+        <div class="meter-segment active-red"></div>
+    </div>
 
-        if (type === 'success') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
-            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
-        } else if (type === 'error') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
-            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    <!-- Right Meter -->
+    <div class="side-panel right">
+        <div class="icon-btn" style="position:absolute; top:-60px; right:0; border-radius:12px; width:50px; height:50px;">📐</div>
+        <div class="meter-segment"></div><div class="meter-segment"></div>
+        <div class="meter-segment"></div><div class="meter-segment"></div>
+        <div class="meter-segment"></div><div class="meter-segment"></div>
+        <div class="meter-segment active-blue"></div>
+        <div class="meter-segment active-blue"></div>
+        <div class="meter-segment active-blue"></div>
+        <div class="meter-segment active-blue"></div>
+    </div>
+
+    <!-- Bottom Dashboard Console -->
+    <div class="bottom-console">
+        <!-- Module 1: RF Spectrum (Red) -->
+        <div class="screen-module">
+            <div class="spectrum" id="rf-red">
+                <!-- Bars generated by JS -->
+            </div>
+        </div>
+
+        <!-- Module 2: Telemetry Data (Green) -->
+        <div class="screen-module green-wave">
+            <div class="spectrum" id="telemetry-green">
+                <!-- Bars generated by JS -->
+            </div>
+        </div>
+
+        <!-- Module 3: Main Action Controls -->
+        <div class="main-controls">
+            <div class="ctrl-btn active" onclick="toggleActive(this)">🔍</div>
+            <div class="ctrl-btn" onclick="toggleActive(this)">📐</div>
+            <div class="ctrl-btn" onclick="toggleActive(this)">📻</div>
+            <div class="ctrl-btn" style="color:var(--red);" onclick="toggleActive(this)">⚡</div>
+        </div>
+
+        <!-- Module 4: Status Indicator Grid -->
+        <div class="screen-module" style="max-width: 150px; display: grid; grid-template-columns: 1fr 1fr; padding: 15px; gap: 10px;">
+            <div class="dot active"></div> <div class="dot active" style="background:var(--green)"></div>
+            <div class="dot"></div> <div class="dot active" style="background:var(--green)"></div>
+            <div class="dot active"></div> <div class="dot"></div>
+        </div>
+
+        <!-- Module 5: Tracking Radar -->
+        <div class="screen-module">
+            <div class="radar-container">
+                <div class="radar-sweep"></div>
+                <div class="radar-target"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate random bars for Spectrum Analyzers to simulate Link Budget / RF Signals
+        function generateBars(containerId, count) {
+            const container = document.getElementById(containerId);
+            for (let i = 0; i < count; i++) {
+                let bar = document.createElement('div');
+                bar.classList.add('spectrum-bar');
+                // Randomize animation delays and heights for a dynamic look
+                bar.style.animationDelay = Math.random() * -2 + 's';
+                bar.style.height = (Math.random() * 50 + 10) + '%';
+                container.appendChild(bar);
+            }
         }
-    }
 
-    const levels = [
-        { id: 1, icon: "🌧️", alert: "WARNING: Rain Fade Detected", desc: "เมฆฝนก่อตัวหนาแน่น คลื่นความถี่ Ku-band ถูกดูดกลืน สัญญาณตกดรอป", bars: 2, action: "power", resolveIcon: "🌤️" },
-        { id: 2, icon: "🌪️", alert: "WARNING: Pointing Error", desc: "กระแสลมกระโชกแรง จานสายอากาศเคลื่อนออกจาก Boresight 2.5 องศา", bars: 1, action: "align", resolveIcon: "🌌" },
-        { id: 3, icon: "📡〰️", alert: "WARNING: RF Interference", desc: "ตรวจพบคลื่นแปลกปลอมแทรกสอดในย่านความถี่หลัก (Jamming)", bars: 3, action: "freq", resolveIcon: "🌌" },
-        { id: 4, icon: "🔥", alert: "CRITICAL: LNB Overheating", desc: "อุณหภูมิที่หัวรับสัญญาณพุ่งสูงเกินขีดจำกัด สัญญาณเกิด Noise กระเพื่อม", bars: 1, action: "cool", resolveIcon: "❄️" }
-    ];
+        // Initialize 30 bars per screen
+        generateBars('rf-red', 30);
+        generateBars('telemetry-green', 30);
 
-    let current = -1;
-    let locked = false;
-
-    function updateMeter(activeBars, color) {
-        const bars = document.querySelectorAll('.signal-bar');
-        bars.forEach((bar, index) => {
-            bar.style.background = index < activeBars ? color : '#333';
-            bar.style.boxShadow = index < activeBars ? `0 0 10px ${color}` : 'none';
-        });
-        
-        const wave = document.getElementById('wave');
-        if(activeBars >= 5) {
-            wave.style.animation = "pulseSignal 1s infinite";
-        } else {
-            wave.style.animation = "none";
+        // Simple button toggle interaction
+        function toggleActive(element) {
+            document.querySelectorAll('.ctrl-btn').forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
         }
-    }
-
-    function loadNext() {
-        current++;
-        locked = false;
-        document.getElementById('btn-next').style.display = 'none';
-        document.getElementById('controls').style.display = 'flex';
-        document.getElementById('dish').style.transform = "rotate(0deg)";
-
-        if (current >= levels.length) {
-            document.getElementById('status-display').innerHTML = `<span style="color:var(--green)">MISSION COMPLETE</span><br><br>ระบบทั้งหมดทำงานปกติ สัญญาณเสถียร 100%`;
-            updateMeter(6, 'var(--cyan)');
-            document.getElementById('controls').style.display = 'none';
-            document.getElementById('weather-icon').innerText = "🌍";
-            playSound('success');
-            return;
-        }
-
-        const lv = levels[current];
-        document.getElementById('weather-icon').innerText = lv.icon;
-        document.getElementById('status-display').innerHTML = `<span class="alert-text">${lv.alert}</span><br><br>${lv.desc}`;
-        updateMeter(lv.bars, 'var(--red)');
-        
-        if(lv.action === 'align') {
-            document.getElementById('dish').style.transform = "rotate(15deg)";
-        }
-    }
-
-    function checkAction(action) {
-        if (locked) return;
-        const lv = levels[current];
-        
-        if (action === lv.action) {
-            playSound('success');
-            locked = true;
-            document.getElementById('weather-icon').innerText = lv.resolveIcon;
-            document.getElementById('status-display').innerHTML = `<span style="color:var(--green)">SYSTEM RESTORED</span><br><br>แก้ไขปัญหาสำเร็จ! สัญญาณกลับมาเต็มประสิทธิภาพ`;
-            updateMeter(6, 'var(--green)');
-            document.getElementById('btn-next').style.display = 'block';
-            document.getElementById('controls').style.display = 'none';
-            document.getElementById('dish').style.transform = "rotate(0deg)";
-        } else {
-            playSound('error');
-            const dish = document.getElementById('dish');
-            dish.style.animation = "shakeError 0.3s";
-            setTimeout(() => dish.style.animation = "none", 300);
-        }
-    }
-
-    setTimeout(loadNext, 1500);
-</script>
-
+    </script>
 </body>
 </html>
