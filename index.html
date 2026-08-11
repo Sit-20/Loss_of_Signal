@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="th">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GISTDA วิศวกรน้อยพิทักษ์ดาวเทียม</title>
+    <style>
+        :root {
+            --cyan: #2bd9ff;
+            --red: #ff2e43;
+            --green: #26f59a;
+            --bg: #02070d;
+            --panel: #112233;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; }
+        body { margin: 0; padding: 20px; background-color: var(--bg); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
+        
+        .game-container {
+            background: var(--panel); border: 2px solid var(--cyan); border-radius: 15px;
+            padding: 20px; width: 100%; max-width: 600px; box-shadow: 0 0 20px rgba(43, 217, 255, 0.3);
+        }
+        
+        h1 { text-align: center; color: var(--cyan); margin-top: 0; }
+        
+        .screen {
+            background: #000; border: 2px solid #445566; border-radius: 10px;
+            height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin-bottom: 20px; padding: 20px; text-align: center;
+        }
+        
+        #status-icon { font-size: 50px; margin-bottom: 10px; }
+        #message { font-size: 20px; font-weight: bold; }
+        
+        .signal-bar { width: 100%; height: 20px; background: #333; border-radius: 10px; margin-top: 15px; overflow: hidden; }
+        #signal-fill { height: 100%; width: 100%; background: var(--green); transition: width 0.5s, background 0.5s; }
+        
+        .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        
+        button {
+            padding: 15px 10px; font-size: 16px; font-weight: bold; border-radius: 8px;
+            border: none; cursor: pointer; transition: transform 0.1s, filter 0.2s;
+        }
+        button:active { transform: scale(0.95); }
+        button:hover { filter: brightness(1.2); }
+        
+        #btn-power { background-color: var(--red); color: white; }
+        #btn-align { background-color: var(--cyan); color: #000; }
+        #btn-freq { background-color: #f5a623; color: #000; }
+        
+        #next-level { margin-top: 20px; width: 100%; background-color: var(--green); color: #000; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>📡 ศูนย์ควบคุมดาวเทียมจิ๋ว</h1>
+    
+    <div class="screen">
+        <div id="status-icon">🛰️</div>
+        <div id="message">ระบบพร้อมทำงาน! รับสัญญาณได้ 100%</div>
+        <div class="signal-bar"><div id="signal-fill"></div></div>
+    </div>
+
+    <div class="controls" id="control-panel">
+        <button id="btn-power" onclick="checkAction('power')">⚡ เพิ่มกำลังส่ง</button>
+        <button id="btn-align" onclick="checkAction('align')">🧭 ปรับองศาจาน</button>
+        <button id="btn-freq" onclick="checkAction('freq')">📻 สลับความถี่</button>
+    </div>
+    
+    <button id="next-level" onclick="loadNextProblem()">▶️ ไปยังภารกิจต่อไป</button>
+</div>
+
+<script>
+    const problems = [
+        { id: 1, icon: "🌧️", text: "พายุเข้า! ฝนตกหนัก สัญญาณดาวเทียมอ่อนลงมาก", signal: "30%", color: "var(--red)", correctAction: "power", successText: "เยี่ยมมาก! การเพิ่มกำลังส่งทำให้สัญญาณทะลุเมฆฝนได้" },
+        { id: 2, icon: "🌪️", text: "ลมแรง! จานดาวเทียมที่พื้นดินหันเบี้ยวไปจากทิศเดิม", signal: "10%", color: "var(--red)", correctAction: "align", successText: "ถูกต้อง! การปรับองศาจานทำให้เราชี้เป้าดาวเทียมได้แม่นยำ" },
+        { id: 3, icon: "👽", text: "สัญญาณรบกวน! มีคลื่นวิทยุอื่นแทรกเข้ามาในระบบ", signal: "40%", color: "#f5a623", correctAction: "freq", successText: "สุดยอด! เราย้ายไปใช้ความถี่สำรอง สัญญาณชัดเจนแล้ว" }
+    ];
+
+    let currentLevel = 0;
+    let isSolved = true;
+
+    function loadNextProblem() {
+        if (currentLevel >= problems.length) {
+            document.getElementById('status-icon').innerText = "🏆";
+            document.getElementById('message').innerText = "ยินดีด้วย! คุณคือยอดวิศวกรดาวเทียม";
+            document.getElementById('signal-fill').style.width = "100%";
+            document.getElementById('signal-fill').style.background = "var(--green)";
+            document.getElementById('next-level').style.display = "none";
+            document.getElementById('control-panel').style.display = "none";
+            return;
+        }
+
+        const prob = problems[currentLevel];
+        document.getElementById('status-icon').innerText = prob.icon;
+        document.getElementById('message').innerText = `ภารกิจที่ ${currentLevel + 1}: ` + prob.text;
+        document.getElementById('signal-fill').style.width = prob.signal;
+        document.getElementById('signal-fill').style.background = prob.color;
+        
+        document.getElementById('next-level').style.display = "none";
+        isSolved = false;
+    }
+
+    function checkAction(action) {
+        if (isSolved) return; // ถ้าแก้ปัญหาแล้ว กดปุ่มซ้ำไม่ได้
+        
+        const prob = problems[currentLevel];
+        if (action === prob.correctAction) {
+            document.getElementById('status-icon').innerText = "✅";
+            document.getElementById('message').innerText = prob.successText;
+            document.getElementById('signal-fill').style.width = "100%";
+            document.getElementById('signal-fill').style.background = "var(--green)";
+            document.getElementById('next-level').style.display = "block";
+            isSolved = true;
+            currentLevel++;
+        } else {
+            document.getElementById('message').innerText = "ยังไม่ถูกนะ ลองเลือกเครื่องมือใหม่ดูสิ!";
+            // แอนิเมชันสั่นเตือนเบาๆ
+            const screen = document.querySelector('.screen');
+            screen.style.transform = "translate(5px, 0)";
+            setTimeout(() => screen.style.transform = "translate(-5px, 0)", 100);
+            setTimeout(() => screen.style.transform = "translate(0, 0)", 200);
+        }
+    }
+
+    // เริ่มเกมโดยจำลองการโหลดภารกิจแรกหลังจากผ่านไป 2 วินาที
+    setTimeout(loadNextProblem, 2000);
+</script>
+
+</body>
+</html>
